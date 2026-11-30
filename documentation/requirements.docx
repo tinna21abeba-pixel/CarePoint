@@ -1,0 +1,375 @@
+# Clinic and Patient Appointment System
+## Requirements Document
+
+**Version:** 2.0  
+**Phase:** Planning and Requirements
+
+---
+
+## 1. Project Overview
+
+The Clinic and Patient Appointment System is a web application that helps a clinic manage patients, doctors, and appointments in one place.
+
+Patients can find doctors and book appointments online. Doctors can manage their schedules and visit notes. Administrators and receptionists can manage the daily operations of the clinic.
+
+### 1.1 Problem Statement
+
+Many clinics still manage appointments through phone calls, paper records, or walk-in queues. This creates several problems:
+
+- Long waiting times and crowded waiting rooms.
+- Double bookings and scheduling mistakes.
+- Patients forgetting appointments.
+- No clear view of clinic activity.
+- Patient information scattered across different records.
+
+### 1.2 Proposed Solution
+
+Develop a secure and user-friendly system that allows:
+
+- Patients to find doctors and view available appointment slots.
+- Patients to book appointments online.
+- Doctors to manage their schedules and visit notes.
+- Receptionists to manage patient registration and appointments.
+- Administrators to manage the clinic and view reports.
+- Automatic appointment reminders.
+
+---
+
+## 2. Project Goals
+
+| ID | Goal | Success Measure |
+|---|---|---|
+| G1 | Make booking fast | A patient can book in under 60 seconds after logging in |
+| G2 | Prevent scheduling conflicts | Zero double bookings, including simultaneous booking attempts |
+| G3 | Reduce no-shows | Every confirmed appointment receives a reminder 24 hours before the visit |
+| G4 | Improve clinic information | Dashboard loads in under 3 seconds |
+| G5 | Protect patient privacy | Sensitive pages and API endpoints check user roles |
+| G6 | Support different devices | Main screens work on devices with a 360px-wide screen |
+
+---
+
+## 3. Project Scope
+
+### 3.1 In Scope
+
+- User accounts and role-based access.
+- Patient registration and profile management.
+- Doctor profiles and specialties.
+- Doctor weekly schedules and days off.
+- Automatic calculation of available appointment slots.
+- Online appointment booking.
+- Appointment cancellation and rescheduling.
+- Appointment status tracking.
+- Visit notes.
+- Role-based dashboards.
+- Email and SMS notifications.
+- Basic reports and statistics.
+
+### 3.2 Out of Scope
+
+The following features are not included in this version:
+
+- Billing and payments.
+- Insurance claims.
+- Prescriptions and pharmacy management.
+- Laboratory results and medical imaging.
+- Full electronic medical records.
+- Video consultations.
+- Multi-branch clinic management.
+
+---
+
+## 4. User Roles
+
+### 4.1 Patient
+
+A person who wants medical care from the clinic.
+
+Main responsibilities:
+
+- Register an account.
+- Log in and log out.
+- Manage their profile.
+- Search for doctors.
+- View available appointment slots.
+- Book appointments for themselves and their dependents.
+- Cancel or reschedule appointments within the allowed period.
+- View appointment history.
+- Read their own visit notes.
+
+### 4.2 Doctor
+
+A medical professional who treats patients.
+
+Main responsibilities:
+
+- Manage their own profile.
+- Manage their working hours.
+- Mark days off.
+- View their daily and weekly appointments.
+- View information about patients who have or had appointments with them.
+- Write and read visit notes for their own patients.
+- Mark appointments as completed or no-show.
+
+### 4.3 Receptionist
+
+A front-desk staff member who handles patients and appointments.
+
+Main responsibilities:
+
+- Register walk-in patients.
+- Book appointments for patients.
+- Cancel or reschedule appointments.
+- Check patients in when they arrive.
+- View today's appointments across doctors.
+
+Restrictions:
+
+- Cannot manage user accounts.
+- Cannot manage specialties.
+- Cannot view full reports.
+- Cannot read doctors' visit notes.
+
+### 4.4 Admin
+
+The person responsible for managing the whole system.
+
+Main responsibilities:
+
+- Manage doctors.
+- Manage specialties.
+- Manage staff accounts.
+- Manage doctor schedules.
+- Manage days off.
+- Book and manage appointments.
+- View clinic reports.
+- View audit logs.
+
+Restriction:
+
+- Cannot read doctors' visit notes.
+
+---
+
+## 5. Functional Requirements
+
+Priority definitions:
+
+- **Must:** Required for the system to work.
+- **Should:** Important features to implement after Must requirements.
+- **Could:** Optional features to implement if time allows.
+
+### 5.1 Account and Authentication
+
+| ID | Requirement | Priority |
+|---|---|---|
+| FR-01 | A patient can register with name, email, phone number, date of birth, and password. | Must |
+| FR-02 | Users can log in and log out securely. | Must |
+| FR-03 | The system gives each user access only to what their role allows. | Must |
+| FR-04 | Users can reset forgotten passwords through an email link. | Should |
+| FR-05 | The system verifies the patient's email or phone number. | Should |
+| FR-06 | Admins can create, disable, and enable staff accounts. | Must |
+
+### 5.2 Patient Management
+
+| ID | Requirement | Priority |
+|---|---|---|
+| FR-07 | A patient can view and edit their profile. | Must |
+| FR-08 | A receptionist can register a walk-in patient without requiring an account. | Must |
+| FR-09 | A patient can add dependents and book appointments for them. | Should |
+| FR-10 | A patient can see their visit history, including date, doctor, status, and visit summary. | Must |
+
+### 5.3 Doctor and Schedule Management
+
+| ID | Requirement | Priority |
+|---|---|---|
+| FR-11 | An admin can add doctors with name, specialty, bio, and photo. | Must |
+| FR-12 | An admin can add, edit, and remove specialties. | Must |
+| FR-13 | A doctor can set weekly working hours and appointment duration. | Must |
+| FR-14 | A doctor can mark days off, holidays, or leave. | Must |
+| FR-15 | Patients can search doctors by name or specialty. | Must |
+| FR-16 | The system shows a doctor's agenda for today and the week. | Must |
+
+### 5.4 Appointment Booking
+
+| ID | Requirement | Priority |
+|---|---|---|
+| FR-17 | The system calculates and shows only free slots based on schedules, days off, and existing appointments. | Must |
+| FR-18 | A patient selects a doctor, date, and slot, then confirms the booking. | Must |
+| FR-19 | The system prevents double booking, even when two users choose the same slot simultaneously. | Must |
+| FR-20 | A patient can cancel an appointment before the cut-off time. | Must |
+| FR-21 | A patient can reschedule an appointment before the cut-off time. | Should |
+| FR-22 | A receptionist or admin can book, cancel, and reschedule appointments for any patient. | Must |
+| FR-23 | A patient can add a short reason for the visit. | Must |
+| FR-24 | When a doctor adds leave on a day with existing bookings, the system lists affected appointments and notifies those patients. | Should |
+
+### 5.5 Visit Management
+
+| ID | Requirement | Priority |
+|---|---|---|
+| FR-25 | A receptionist can check in a patient when they arrive. | Should |
+| FR-26 | A doctor can mark an appointment as Completed or No-show. | Must |
+| FR-27 | A doctor can write a short private note for each completed visit. | Should |
+| FR-28 | A doctor can book a follow-up appointment for their own patient. | Could |
+
+### 5.6 Notifications
+
+| ID | Requirement | Priority |
+|---|---|---|
+| FR-29 | The system sends confirmation after booking, cancelling, or rescheduling. | Must |
+| FR-30 | The system sends a reminder 24 hours before each confirmed appointment. | Must |
+| FR-31 | Notifications can be sent by email and SMS. | Should |
+
+### 5.7 Dashboards and Reports
+
+| ID | Requirement | Priority |
+|---|---|---|
+| FR-32 | Patient dashboard shows next appointment, upcoming appointments, and past visits. | Must |
+| FR-33 | Doctor dashboard shows today's agenda, next patient, and weekly view. | Must |
+| FR-34 | Admin dashboard shows appointments per day, busiest doctors, cancellation rate, no-show rate, and new patients. | Must |
+| FR-35 | Receptionist dashboard shows today's appointments across doctors with check-in buttons. | Should |
+| FR-36 | Admins can filter reports by date range and doctor. | Could |
+
+### 5.8 Security and Audit
+
+| ID | Requirement | Priority |
+|---|---|---|
+| FR-37 | The system records important actions such as login, booking changes, record views, and schedule changes. | Should |
+| FR-38 | The system shows a clear message when access is denied. | Must |
+
+---
+
+## 6. Business Rules
+
+These rules define how the system must behave.
+
+| ID | Business Rule |
+|---|---|
+| BR-01 | One doctor cannot have two active appointments at the same time. |
+| BR-02 | A patient cannot have two overlapping active appointments, even with different doctors. |
+| BR-03 | A slot can only be booked within the doctor's working hours and not on a day off. |
+| BR-04 | A slot cannot be booked in the past. |
+| BR-05 | Patients can book up to 60 days ahead. |
+| BR-06 | Patients can cancel or reschedule up to 2 hours before the appointment. After that, only a receptionist or admin can make changes. |
+| BR-07 | If a doctor cancels, a reason is required and the patient is notified immediately. |
+| BR-08 | A patient with 3 no-shows in 90 days must book through reception until an admin removes the restriction. |
+| BR-09 | Appointment times are stored in UTC and displayed in the clinic's local time zone. |
+| BR-10 | Appointments and patient records are never permanently deleted. They are marked cancelled or inactive. |
+| BR-11 | Only the treating doctor and the patient can read a visit note. |
+
+**Configurable values:** BR-05, BR-06, and BR-08 use default values. The admin should be able to change them in system settings as a Could feature.
+
+---
+
+## 7. Appointment Lifecycle
+
+Every appointment has one status at a time.
+
+| Status | Meaning |
+|---|---|
+| Confirmed | The booking is made and the slot is reserved. |
+| Checked-in | The patient has arrived at the clinic. |
+| Completed | The visit has happened. |
+| Cancelled | The appointment was cancelled by the patient, doctor, or staff. |
+| No-show | The patient did not come. |
+
+### Allowed Status Changes
+
+- Confirmed → Checked-in
+- Confirmed → Cancelled
+- Confirmed → No-show
+- Checked-in → Completed
+
+Rescheduling:
+
+- The old appointment is cancelled.
+- A new Confirmed appointment is created.
+- The new appointment is linked to the old appointment.
+
+Completed, Cancelled, and No-show are final states.
+
+---
+
+## 8. Standout Features
+
+| ID | Feature | Description | Priority |
+|---|---|---|---|
+| D1 | Automatic reminders | Send reminders through SMS and email. | Must |
+| D2 | Waiting list | Patients can join a waiting list and receive notification when a slot becomes available. | Should |
+| D3 | Amharic and English | Support both languages. | Should |
+| D4 | Dependents | Parents can manage appointments for their children. | Should |
+| D5 | Calendar integration | Download an ICS file or add appointments to Google Calendar. | Could |
+| D6 | Symptom-to-specialty helper | Suggest a specialty based on symptoms, with a clear notice that it is not a medical diagnosis. | Could |
+| D7 | Live status | Show a doctor's delay on the patient's appointment page. | Could |
+
+---
+
+## 9. Non-Functional Requirements
+
+| Area | Requirement |
+|---|---|
+| Performance | Pages load in under 3 seconds. Free-slot search returns in under 1 second. |
+| Security | Passwords are hashed. HTTPS is used. Sessions use secure, expiring tokens. Every API endpoint checks the user's role. |
+| Privacy | Patients can only see their own data. Visit notes follow BR-11. Sensitive data is never shown in URLs or logs. |
+| Reliability | Booking uses a database transaction and a unique rule to prevent double booking. Daily database backups. |
+| Usability | Simple language, clear error messages, loading and empty states, and no more than 4 steps to book. |
+| Accessibility | Good color contrast, keyboard navigation, and readable font sizes. |
+| Responsiveness | Works on phones, tablets, and desktops. |
+| Localization | English first, with Amharic as a second language. |
+| Maintainability | Clean project structure, Swagger API documentation, and unit tests for slot calculation and booking rules. |
+
+---
+
+## 10. Security and Privacy Notes
+
+- Use role-based authorization on the backend. Hiding a frontend button is not enough.
+- Validate all input on both frontend and backend.
+- Limit login attempts to reduce password guessing.
+- Store the login token in an httpOnly cookie.
+- Record important actions in an audit log.
+- Follow applicable clinic privacy rules and collect only necessary data.
+
+---
+
+## 11. Assumptions and Risks
+
+### 11.1 Assumptions
+
+- The clinic has one location and a small group of doctors.
+- Each doctor sees one patient at a time.
+- Patients have a phone number, and many have an email address.
+- An SMS provider is available. If not, email reminders are used and SMS is simulated for the demonstration.
+
+### 11.2 Risks and Plans
+
+| Risk | Plan |
+|---|---|
+| Too many features for the available time | Build Must requirements first. |
+| Difficult slot calculation | Write unit tests early and test different time zones and days off. |
+| SMS service unavailable | Use simulated SMS in the demo and keep real integration optional. |
+| Sensitive patient data | Use fake demonstration data only. |
+| Internet problems during demonstration | Record a backup demo video. |
+
+---
+
+## 12. Glossary
+
+| Term | Meaning |
+|---|---|
+| Slot | A free time period in a doctor's schedule that can be booked. |
+| Cut-off time | The last moment a patient may cancel or reschedule independently. |
+| No-show | A patient who had an appointment but did not come. |
+| Dependent | A person, such as a child, whose appointments are managed by another account holder. |
+| Walk-in | A patient who comes to the clinic without a prior booking. |
+| Audit log | A record of who did what and when in the system. |
+
+---
+
+## 13. Next Steps
+
+1. Convert requirements into user stories with acceptance criteria.
+2. Draw the database design (ERD).
+3. Design system architecture and API endpoints.
+4. Create wireframes for the main screens.
+5. Set up Next.js and ASP.NET Core projects.
+6. Begin implementation with authentication.
