@@ -1,0 +1,11 @@
+{
+  "Version": 1,
+  "Hash": "GMTYEt+G35ClB064qeIGtV8zGC3Rsz6UKHxqJ2qSTGA=",
+  "Source": "ClinicAppointment.Api",
+  "BasePath": "_content/ClinicAppointment.Api",
+  "Mode": "Default",
+  "ManifestType": "Build",
+  "ReferencedProjectsConfiguration": [],
+  "DiscoveryPatterns": [],
+  "Assets": []
+}
