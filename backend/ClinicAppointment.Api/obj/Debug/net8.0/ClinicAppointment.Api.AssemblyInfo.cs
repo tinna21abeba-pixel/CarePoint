@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("ClinicAppointment.Api")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+9e03bb407089b36a76e560a54b0ec90cdecb449f")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+4cc4f090e6ce5d6941a2fef437a37104776bcf1b")]
 [assembly: System.Reflection.AssemblyProductAttribute("ClinicAppointment.Api")]
 [assembly: System.Reflection.AssemblyTitleAttribute("ClinicAppointment.Api")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

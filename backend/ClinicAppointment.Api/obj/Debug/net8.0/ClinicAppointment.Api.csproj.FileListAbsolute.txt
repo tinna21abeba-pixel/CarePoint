@@ -39,3 +39,6 @@
 /home/thesh/projects/ClinicAppointmentSystem/backend/ClinicAppointment.Api/bin/Debug/net8.0/Microsoft.Extensions.Logging.dll
 /home/thesh/projects/ClinicAppointmentSystem/backend/ClinicAppointment.Api/bin/Debug/net8.0/Microsoft.Extensions.Logging.Abstractions.dll
 /home/thesh/projects/ClinicAppointmentSystem/backend/ClinicAppointment.Api/bin/Debug/net8.0/Microsoft.Extensions.Options.dll
+/home/thesh/projects/ClinicAppointmentSystem/backend/ClinicAppointment.Api/bin/Debug/net8.0/Microsoft.EntityFrameworkCore.Relational.dll
+/home/thesh/projects/ClinicAppointmentSystem/backend/ClinicAppointment.Api/bin/Debug/net8.0/Npgsql.dll
+/home/thesh/projects/ClinicAppointmentSystem/backend/ClinicAppointment.Api/bin/Debug/net8.0/Npgsql.EntityFrameworkCore.PostgreSQL.dll
