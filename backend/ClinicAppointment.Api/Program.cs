@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Text;
 using System.Text.Json.Serialization;
+using ClinicAppointment.Api.Authorization;
 using ClinicAppointment.Api.Data;
 using ClinicAppointment.Api.Models;
 using ClinicAppointment.Api.Options;
@@ -76,11 +77,36 @@ builder.Services
                 }
 
                 return Task.CompletedTask;
+            },
+            OnChallenge = async context =>
+            {
+                context.HandleResponse();
+                if (!context.Response.HasStarted)
+                {
+                    context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                    context.Response.ContentType = "application/json";
+                    await context.Response.WriteAsJsonAsync(new
+                    {
+                        message = "Authentication is required to access this resource."
+                    });
+                }
+            },
+            OnForbidden = async context =>
+            {
+                if (!context.Response.HasStarted)
+                {
+                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                    context.Response.ContentType = "application/json";
+                    await context.Response.WriteAsJsonAsync(new
+                    {
+                        message = "Access denied. You do not have permission to perform this action."
+                    });
+                }
             }
         };
     });
 
-builder.Services.AddAuthorization();
+builder.Services.AddClinicAuthorization();
 
 // 4. Register application authentication services
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
