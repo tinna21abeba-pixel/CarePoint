@@ -16,6 +16,12 @@ public class ClinicSettings
     public int MaxBookingDaysAhead { get; set; } = 60;
 
     /// <summary>
+    /// Minimum hours before an appointment that a patient can cancel or reschedule (BR-06).
+    /// </summary>
+    [Range(0, 168)]
+    public int CancelRescheduleCutoffHours { get; set; } = 2;
+
+    /// <summary>
     /// Time zone used to interpret doctor working hours before converting slots to UTC (BR-09).
     /// </summary>
     [Required]

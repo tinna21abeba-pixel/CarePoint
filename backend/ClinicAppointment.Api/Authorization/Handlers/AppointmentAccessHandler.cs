@@ -46,7 +46,7 @@ public class AppointmentAccessHandler : AuthorizationHandler<AppointmentAccessRe
             return;
         }
 
-        if (role == UserRole.Doctor && requirement.Mode == AppointmentAccessMode.View)
+        if (role == UserRole.Doctor)
         {
             var isDoctorAppointment = await _context.Appointments
                 .AsNoTracking()
