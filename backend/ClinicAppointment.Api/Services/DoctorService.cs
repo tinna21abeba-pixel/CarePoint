@@ -89,7 +89,7 @@ public class DoctorService : IDoctorService
 
         return ServiceResult<DoctorDetailResponseDto>.Success(
             StatusCodes.Status200OK,
-            MapToDetailDto(doctor, canViewPrivateContact));
+            MapToDetailDto(doctor, doctor.Specialty, canViewPrivateContact));
     }
 
     public async Task<ServiceResult<DoctorDetailResponseDto>> CreateDoctorAsync(
@@ -109,6 +109,7 @@ public class DoctorService : IDoctorService
         }
 
         var specialty = await _context.Specialties
+            .AsNoTracking()
             .FirstOrDefaultAsync(s => s.Id == request.SpecialtyId, cancellationToken);
 
         if (specialty is null)
@@ -146,8 +147,7 @@ public class DoctorService : IDoctorService
             Bio = string.IsNullOrWhiteSpace(request.Bio) ? null : request.Bio.Trim(),
             PhotoUrl = string.IsNullOrWhiteSpace(request.PhotoUrl) ? null : request.PhotoUrl.Trim(),
             CreatedAt = now,
-            User = user,
-            Specialty = specialty
+            User = user
         };
 
         _context.Users.Add(user);
@@ -162,7 +162,7 @@ public class DoctorService : IDoctorService
 
         return ServiceResult<DoctorDetailResponseDto>.Success(
             StatusCodes.Status201Created,
-            MapToDetailDto(doctor, includeContact: true));
+            MapToDetailDto(doctor, specialty, includeContact: true));
     }
 
     public async Task<ServiceResult<DoctorDetailResponseDto>> UpdateDoctorAsync(
@@ -254,10 +254,13 @@ public class DoctorService : IDoctorService
 
         return ServiceResult<DoctorDetailResponseDto>.Success(
             StatusCodes.Status200OK,
-            MapToDetailDto(doctor, includeContact: true));
+            MapToDetailDto(doctor, doctor.Specialty, includeContact: true));
     }
 
-    private static DoctorDetailResponseDto MapToDetailDto(Doctor doctor, bool includeContact) =>
+    private static DoctorDetailResponseDto MapToDetailDto(
+        Doctor doctor,
+        Specialty specialty,
+        bool includeContact) =>
         new()
         {
             DoctorId = doctor.Id,
@@ -266,8 +269,8 @@ public class DoctorService : IDoctorService
             Email = includeContact ? doctor.User.Email : null,
             PhoneNumber = includeContact ? doctor.User.PhoneNumber : null,
             SpecialtyId = doctor.SpecialtyId,
-            SpecialtyName = doctor.Specialty.Name,
-            SpecialtyDescription = doctor.Specialty.Description,
+            SpecialtyName = specialty.Name,
+            SpecialtyDescription = specialty.Description,
             Bio = doctor.Bio,
             PhotoUrl = doctor.PhotoUrl,
             IsActive = doctor.User.IsActive,
