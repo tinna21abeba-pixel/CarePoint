@@ -1,7 +1,7 @@
 namespace ClinicAppointment.Api.Services.Interfaces;
 
 /// <summary>
-/// Abstraction for delivering SMS notifications (real provider or simulated demonstration sender).
+/// Abstraction for delivering SMS notifications.
 /// </summary>
 public interface ISmsSender
 {

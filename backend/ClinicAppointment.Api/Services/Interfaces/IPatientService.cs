@@ -32,6 +32,7 @@ public interface IPatientService
 
     Task<ServiceResult<PatientProfileResponseDto>> GetPatientByIdAsync(
         Guid patientId,
+        Guid? callerUserId = null,
         CancellationToken cancellationToken = default);
 
     Task<ServiceResult<PatientProfileResponseDto>> RegisterWalkInPatientAsync(

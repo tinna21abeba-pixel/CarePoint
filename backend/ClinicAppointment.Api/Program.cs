@@ -136,6 +136,8 @@ builder.Services.AddScoped<IVisitNoteService, VisitNoteService>();
 builder.Services.AddScoped<IEmailSender, EmailSender>();
 builder.Services.AddScoped<ISmsSender, SimulatedSmsSender>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
+builder.Services.AddScoped<IAuditLogService, AuditLogService>();
+builder.Services.AddScoped<IReportService, ReportService>();
 builder.Services.AddHostedService<NotificationReminderBackgroundService>();
 
 // 5. Configure Controllers and Swagger

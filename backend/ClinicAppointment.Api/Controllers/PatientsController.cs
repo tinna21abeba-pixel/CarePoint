@@ -120,7 +120,7 @@ public class PatientsController : ControllerBase
             return Forbid();
         }
 
-        var result = await _patientService.GetPatientByIdAsync(patientId, cancellationToken);
+        var result = await _patientService.GetPatientByIdAsync(patientId, User.GetUserId(), cancellationToken);
         return ToActionResult(result);
     }
 

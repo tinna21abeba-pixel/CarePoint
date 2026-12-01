@@ -88,6 +88,7 @@ public class PatientService : IPatientService
 
     public async Task<ServiceResult<PatientProfileResponseDto>> GetPatientByIdAsync(
         Guid patientId,
+        Guid? callerUserId = null,
         CancellationToken cancellationToken = default)
     {
         var patient = await _context.Patients
@@ -100,6 +101,17 @@ public class PatientService : IPatientService
             return ServiceResult<PatientProfileResponseDto>.Failure(
                 StatusCodes.Status404NotFound,
                 "Patient not found.");
+        }
+
+        if (callerUserId.HasValue)
+        {
+            _context.AuditLogs.Add(CreateAuditLog(
+                callerUserId.Value,
+                "PatientRecordViewed",
+                nameof(Patient),
+                patient.Id,
+                new { patientId = patient.Id }));
+            await _context.SaveChangesAsync(cancellationToken);
         }
 
         return ServiceResult<PatientProfileResponseDto>.Success(
@@ -402,6 +414,14 @@ public class PatientService : IPatientService
                     : null
             })
             .ToListAsync(cancellationToken);
+
+        _context.AuditLogs.Add(CreateAuditLog(
+            callerUserId,
+            "PatientVisitHistoryViewed",
+            nameof(Patient),
+            patientId,
+            new { patientId, viewedByRole = callerRole.ToString() }));
+        await _context.SaveChangesAsync(cancellationToken);
 
         return ServiceResult<IReadOnlyList<PatientVisitHistoryItemDto>>.Success(
             StatusCodes.Status200OK,
