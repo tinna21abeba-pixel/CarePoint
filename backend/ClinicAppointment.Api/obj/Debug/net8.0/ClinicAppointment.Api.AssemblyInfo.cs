@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("ClinicAppointment.Api")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+c82007c7e86a421dc286497385c87625f5e3ce83")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+9a9fe8b3426a7957e42e4af8503c02db19a01969")]
 [assembly: System.Reflection.AssemblyProductAttribute("ClinicAppointment.Api")]
 [assembly: System.Reflection.AssemblyTitleAttribute("ClinicAppointment.Api")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

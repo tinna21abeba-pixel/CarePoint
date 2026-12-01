@@ -16,15 +16,18 @@ public class AppointmentService : IAppointmentService
     private readonly ApplicationDbContext _context;
     private readonly ClinicSettings _clinicSettings;
     private readonly TimeProvider _timeProvider;
+    private readonly INotificationService _notificationService;
 
     public AppointmentService(
         ApplicationDbContext context,
         IOptions<ClinicSettings> clinicOptions,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        INotificationService notificationService)
     {
         _context = context;
         _clinicSettings = clinicOptions.Value;
         _timeProvider = timeProvider;
+        _notificationService = notificationService;
     }
 
     public async Task<ServiceResult<AppointmentResponseDto>> BookAppointmentAsync(
@@ -70,11 +73,10 @@ public class AppointmentService : IAppointmentService
             var (appointment, patientName, doctorName, specialtyName) = buildResult.Data;
 
             _context.Appointments.Add(appointment);
-            _context.Notifications.Add(CreateNotification(
-                appointment.PatientId,
-                appointment.Id,
-                NotificationType.BookingConfirmation,
-                $"Your appointment with {doctorName} on {appointment.StartTime:yyyy-MM-dd HH:mm} UTC is confirmed."));
+            await _notificationService.QueueBookingNotificationsAsync(
+                appointment,
+                doctorName,
+                cancellationToken);
             _context.AuditLogs.Add(CreateAuditLog(
                 callerUserId,
                 "AppointmentBooked",
@@ -93,6 +95,8 @@ public class AppointmentService : IAppointmentService
             {
                 await transaction.CommitAsync(cancellationToken);
             }
+
+            await _notificationService.DispatchForAppointmentAsync(appointment.Id, cancellationToken);
 
             return ServiceResult<AppointmentResponseDto>.Success(
                 StatusCodes.Status201Created,
@@ -278,15 +282,11 @@ public class AppointmentService : IAppointmentService
         appointment.Status = AppointmentStatus.Cancelled;
         appointment.CancellationReason = trimmedReason;
 
-        var notificationMessage = trimmedReason is not null
-            ? $"Your appointment with {appointment.Doctor.User.FullName} on {appointment.StartTime:yyyy-MM-dd HH:mm} UTC was cancelled. Reason: {trimmedReason}"
-            : $"Your appointment with {appointment.Doctor.User.FullName} on {appointment.StartTime:yyyy-MM-dd HH:mm} UTC was cancelled.";
-
-        _context.Notifications.Add(CreateNotification(
-            appointment.PatientId,
-            appointment.Id,
-            NotificationType.Cancellation,
-            notificationMessage));
+        await _notificationService.QueueCancellationNotificationsAsync(
+            appointment,
+            appointment.Doctor.User.FullName,
+            trimmedReason,
+            cancellationToken);
 
         _context.AuditLogs.Add(CreateAuditLog(
             callerUserId,
@@ -299,6 +299,8 @@ public class AppointmentService : IAppointmentService
         {
             await transaction.CommitAsync(cancellationToken);
         }
+
+        await _notificationService.DispatchForAppointmentAsync(appointment.Id, cancellationToken);
 
         return ServiceResult<AppointmentResponseDto>.Success(
             StatusCodes.Status200OK,
@@ -380,11 +382,11 @@ public class AppointmentService : IAppointmentService
             oldAppointment.CancellationReason = $"Rescheduled to appointment {newAppointment.Id}.";
 
             _context.Appointments.Add(newAppointment);
-            _context.Notifications.Add(CreateNotification(
-                newAppointment.PatientId,
-                newAppointment.Id,
-                NotificationType.Reschedule,
-                $"Your appointment has been rescheduled to {doctorName} on {newAppointment.StartTime:yyyy-MM-dd HH:mm} UTC."));
+            await _notificationService.QueueRescheduleNotificationsAsync(
+                oldAppointment,
+                newAppointment,
+                doctorName,
+                cancellationToken);
             _context.AuditLogs.Add(CreateAuditLog(
                 callerUserId,
                 "AppointmentRescheduled",
@@ -402,6 +404,8 @@ public class AppointmentService : IAppointmentService
             {
                 await transaction.CommitAsync(cancellationToken);
             }
+
+            await _notificationService.DispatchForAppointmentAsync(newAppointment.Id, cancellationToken);
 
             return ServiceResult<AppointmentResponseDto>.Success(
                 StatusCodes.Status200OK,
@@ -785,24 +789,6 @@ public class AppointmentService : IAppointmentService
             CancellationReason = appointment.CancellationReason,
             RescheduledFromId = appointment.RescheduledFromId,
             CreatedAt = appointment.CreatedAt
-        };
-
-    private static Notification CreateNotification(
-        Guid patientId,
-        Guid appointmentId,
-        NotificationType type,
-        string message) =>
-        new()
-        {
-            Id = Guid.NewGuid(),
-            PatientId = patientId,
-            AppointmentId = appointmentId,
-            Type = type,
-            Channel = NotificationChannel.Email,
-            Message = message,
-            Status = NotificationStatus.Pending,
-            ScheduledAt = DateTime.UtcNow,
-            CreatedAt = DateTime.UtcNow
         };
 
     private static AuditLog CreateAuditLog(
