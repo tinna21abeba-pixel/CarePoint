@@ -96,6 +96,7 @@ public class ApplicationDbContext : DbContext
             entity.Property(s => s.Id).HasColumnType("uuid");
             entity.Property(s => s.Name).IsRequired().HasMaxLength(100);
             entity.Property(s => s.Description).HasColumnType("text");
+            entity.Property(s => s.IsActive).IsRequired().HasDefaultValue(true);
 
             entity.HasIndex(s => s.Name).IsUnique();
         });

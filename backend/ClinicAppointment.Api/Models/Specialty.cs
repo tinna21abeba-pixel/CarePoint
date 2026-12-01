@@ -19,6 +19,8 @@ public class Specialty
     [MaxLength(1000)]
     public string? Description { get; set; }
 
+    public bool IsActive { get; set; } = true;
+
     // Navigation properties
     public ICollection<Doctor> Doctors { get; set; } = new List<Doctor>();
 }
