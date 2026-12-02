@@ -117,3 +117,5 @@
 /home/thesh/projects/ClinicAppointmentSystem/backend/ClinicAppointment.Api/bin/Debug/net8.0/Microsoft.IdentityModel.Protocols.OpenIdConnect.dll
 /home/thesh/projects/ClinicAppointmentSystem/backend/ClinicAppointment.Api/bin/Debug/net8.0/Microsoft.IdentityModel.Tokens.dll
 /home/thesh/projects/ClinicAppointmentSystem/backend/ClinicAppointment.Api/bin/Debug/net8.0/System.IdentityModel.Tokens.Jwt.dll
+/home/thesh/projects/ClinicAppointmentSystem/backend/ClinicAppointment.Api/bin/Debug/net8.0/ClinicAppointment.Api.xml
+/home/thesh/projects/ClinicAppointmentSystem/backend/ClinicAppointment.Api/obj/Debug/net8.0/ClinicAppointment.Api.xml

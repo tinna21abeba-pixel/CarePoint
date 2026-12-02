@@ -1,0 +1,818 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>ClinicAppointment.Api</name>
+    </assembly>
+    <members>
+        <member name="T:ClinicAppointment.Api.Authorization.AuthorizationPolicies">
+            <summary>
+            Central policy name constants used across controllers and authorization configuration.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Authorization.AuthorizationServiceExtensions">
+            <summary>
+            Registers all role-based policies, resource authorization handlers, and custom 401/403 response formatting.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Authorization.ClinicAuthorizationMiddlewareResultHandler">
+            <summary>
+            Ensures authentication (401) and authorization (403) failures return consistent JSON error responses.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Authorization.Handlers.AppointmentAccessHandler">
+            <summary>
+            Enforces appointment access rules for Patients (own/dependents), Doctors (assigned visits),
+            Receptionists, and Admins.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Authorization.Handlers.DoctorPatientAccessHandler">
+            <summary>
+            Allows a Doctor to view only patients who currently have or previously had an appointment with them.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Authorization.Handlers.DoctorScheduleAccessHandler">
+            <summary>
+            Allows Admins to manage any doctor's schedule, while Doctors can only access/manage their own.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Authorization.Handlers.PatientAccessHandler">
+            <summary>
+            Enforces ownership and guardian-dependent rules when accessing or booking for a PatientId.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Authorization.Handlers.VisitNoteResource">
+            <summary>
+            Resource descriptor for checking access to a visit note or its parent appointment.
+            </summary>
+        </member>
+        <member name="M:ClinicAppointment.Api.Authorization.Handlers.VisitNoteResource.#ctor(System.Nullable{System.Guid},System.Nullable{System.Guid})">
+            <summary>
+            Resource descriptor for checking access to a visit note or its parent appointment.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Authorization.Handlers.VisitNoteAccessHandler">
+            <summary>
+            Enforces visit note confidentiality (BR-11):
+            - Receptionist and Admin are ALWAYS denied.
+            - Only the treating Doctor may write visit notes for their own appointments.
+            - Only the treating Doctor or the Patient themselves may read a visit note.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Authorization.Requirements.AppointmentAccessRequirement">
+            <summary>
+            Authorizes viewing or managing a specific appointment (identified by AppointmentId).
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Authorization.Requirements.DoctorPatientAccessRequirement">
+            <summary>
+            Authorizes a Doctor to view clinical details only for patients who have or had appointments with them.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Authorization.Requirements.DoctorScheduleAccessRequirement">
+            <summary>
+            Authorizes viewing or managing a doctor's weekly schedule and days off (identified by DoctorId).
+            Admins may access all doctors' schedules; Doctors may access only their own.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Authorization.Requirements.PatientAccessRequirement">
+            <summary>
+            Authorizes access to a specific patient resource (identified by PatientId).
+            Supports self-only profile access as well as dependent and staff access where allowed.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Authorization.Requirements.VisitNoteAccessRequirement">
+            <summary>
+            Enforces strict privacy rules on visit notes:
+            - Receptionist and Admin are ALWAYS denied.
+            - Read: only the treating Doctor or the Patient themselves.
+            - Write: only the treating Doctor for their own appointment.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Controllers.AppointmentsController">
+            <summary>
+            Manages appointment booking, viewing, cancellation, rescheduling, and visit lifecycle transitions.
+            </summary>
+        </member>
+        <member name="M:ClinicAppointment.Api.Controllers.AppointmentsController.BookAppointment(ClinicAppointment.Api.DTOs.Appointments.CreateAppointmentRequestDto,System.Threading.CancellationToken)">
+            <summary>
+            Books a new appointment (Patient for self/dependents, Receptionist/Admin for any patient,
+            or Doctor for a follow-up with their own patient).
+            </summary>
+        </member>
+        <member name="M:ClinicAppointment.Api.Controllers.AppointmentsController.GetAppointments(System.Nullable{ClinicAppointment.Api.Models.Enums.AppointmentStatus},System.Nullable{System.Guid},System.Nullable{System.Guid},System.Nullable{System.DateTime},System.Nullable{System.DateTime},System.Threading.CancellationToken)">
+            <summary>
+            Lists appointments scoped to the authenticated user's role.
+            </summary>
+        </member>
+        <member name="M:ClinicAppointment.Api.Controllers.AppointmentsController.GetAppointmentById(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Views a single appointment by ID with role and ownership checks.
+            </summary>
+        </member>
+        <member name="M:ClinicAppointment.Api.Controllers.AppointmentsController.CancelAppointment(System.Guid,ClinicAppointment.Api.DTOs.Appointments.CancelAppointmentRequestDto,System.Threading.CancellationToken)">
+            <summary>
+            Cancels a Confirmed appointment. Enforces the 2-hour cutoff for Patients and requires a reason + notification for Doctors.
+            </summary>
+        </member>
+        <member name="M:ClinicAppointment.Api.Controllers.AppointmentsController.RescheduleAppointment(System.Guid,ClinicAppointment.Api.DTOs.Appointments.RescheduleAppointmentRequestDto,System.Threading.CancellationToken)">
+            <summary>
+            Reschedules a Confirmed appointment by cancelling the old one and creating a linked new appointment.
+            </summary>
+        </member>
+        <member name="M:ClinicAppointment.Api.Controllers.AppointmentsController.CheckIn(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Checks in a patient upon arrival (Receptionist only: Confirmed -> CheckedIn).
+            </summary>
+        </member>
+        <member name="M:ClinicAppointment.Api.Controllers.AppointmentsController.Complete(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Marks a checked-in appointment as Completed (assigned Doctor only: CheckedIn -> Completed).
+            </summary>
+        </member>
+        <member name="M:ClinicAppointment.Api.Controllers.AppointmentsController.MarkNoShow(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Marks a confirmed appointment as NoShow (assigned Doctor only: Confirmed -> NoShow).
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Controllers.AuditLogsController">
+            <summary>
+            Admin-only endpoints for reviewing system audit logs.
+            </summary>
+        </member>
+        <member name="M:ClinicAppointment.Api.Controllers.AuthController.Register(ClinicAppointment.Api.DTOs.Auth.RegisterPatientRequestDto,System.Threading.CancellationToken)">
+            <summary>
+            Registers a new patient account and signs them in via an httpOnly JWT cookie.
+            </summary>
+        </member>
+        <member name="M:ClinicAppointment.Api.Controllers.AuthController.Login(ClinicAppointment.Api.DTOs.Auth.LoginRequestDto,System.Threading.CancellationToken)">
+            <summary>
+            Authenticates any user role (Patient, Doctor, Receptionist, Admin) and issues an httpOnly JWT cookie.
+            </summary>
+        </member>
+        <member name="M:ClinicAppointment.Api.Controllers.AuthController.Logout(System.Threading.CancellationToken)">
+            <summary>
+            Logs out the current user by clearing the httpOnly authentication cookie.
+            </summary>
+        </member>
+        <member name="M:ClinicAppointment.Api.Controllers.AuthController.GetCurrentUser(System.Threading.CancellationToken)">
+            <summary>
+            Returns the currently authenticated user's basic profile to verify JWT authentication.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Controllers.AuthorizationCheckController">
+            <summary>
+            Lightweight endpoints for verifying role-based and resource-based authorization rules
+            before full feature controllers are implemented in subsequent phases.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Controllers.AvailabilityController">
+            <summary>
+            Exposes free-slot availability calculation for booking appointments.
+            </summary>
+        </member>
+        <member name="M:ClinicAppointment.Api.Controllers.AvailabilityController.GetAvailableSlots(System.Guid,System.DateOnly,System.Nullable{System.Guid},System.Threading.CancellationToken)">
+            <summary>
+            Returns available appointment slots for the specified doctor and date.
+            When patientId is supplied, validates caller permission and excludes slots overlapping that patient's existing bookings.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Controllers.DoctorSchedulesController">
+            <summary>
+            Manages weekly working schedules, days off, and daily/weekly agendas for doctors.
+            Doctors can access and manage their own schedules; Admins can manage all doctors' schedules.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Controllers.DoctorsController">
+            <summary>
+            Manages doctor profiles and supports searching by name, filtering by specialty, and viewing details.
+            </summary>
+        </member>
+        <member name="M:ClinicAppointment.Api.Controllers.DoctorsController.SearchDoctors(System.String,System.Nullable{System.Guid},System.Boolean,System.Threading.CancellationToken)">
+            <summary>
+            Searches doctors by name and/or filters by specialty.
+            Non-admins always receive only active doctors.
+            </summary>
+        </member>
+        <member name="M:ClinicAppointment.Api.Controllers.DoctorsController.GetDoctorById(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Returns detailed information for a specific doctor.
+            </summary>
+        </member>
+        <member name="M:ClinicAppointment.Api.Controllers.DoctorsController.CreateDoctor(ClinicAppointment.Api.DTOs.Doctors.CreateDoctorRequestDto,System.Threading.CancellationToken)">
+            <summary>
+            Creates a new doctor user account and profile (Admin only).
+            </summary>
+        </member>
+        <member name="M:ClinicAppointment.Api.Controllers.DoctorsController.UpdateDoctor(System.Guid,ClinicAppointment.Api.DTOs.Doctors.UpdateDoctorRequestDto,System.Threading.CancellationToken)">
+            <summary>
+            Updates a doctor's profile. Admins can update any doctor; Doctors can update only their own profile details.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Controllers.NotificationsController">
+            <summary>
+            Exposes patient notification history and an Admin trigger for processing due 24-hour reminders.
+            </summary>
+        </member>
+        <member name="M:ClinicAppointment.Api.Controllers.NotificationsController.ProcessDueNotifications(System.Threading.CancellationToken)">
+            <summary>
+            Manually triggers processing of all due scheduled notifications (e.g., 24-hour reminders) for Admin verification.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Controllers.PatientsController">
+            <summary>
+            Manages patient profiles, walk-in registrations, dependents, and visit history.
+            Self-registration is exposed via POST /api/auth/register.
+            </summary>
+        </member>
+        <member name="M:ClinicAppointment.Api.Controllers.PatientsController.GetOwnProfile(System.Threading.CancellationToken)">
+            <summary>
+            Returns the currently logged-in patient's profile.
+            </summary>
+        </member>
+        <member name="M:ClinicAppointment.Api.Controllers.PatientsController.UpdateOwnProfile(ClinicAppointment.Api.DTOs.Patients.UpdatePatientProfileRequestDto,System.Threading.CancellationToken)">
+            <summary>
+            Updates the currently logged-in patient's profile.
+            </summary>
+        </member>
+        <member name="M:ClinicAppointment.Api.Controllers.PatientsController.RegisterWalkIn(ClinicAppointment.Api.DTOs.Patients.RegisterWalkInPatientRequestDto,System.Threading.CancellationToken)">
+            <summary>
+            Registers a walk-in patient without creating a login account (Receptionist only).
+            </summary>
+        </member>
+        <member name="M:ClinicAppointment.Api.Controllers.PatientsController.GetPatientById(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Views a patient's details. Enforces ownership for Patients, appointment history for Doctors,
+            and clinic staff access for Receptionists and Admins.
+            </summary>
+        </member>
+        <member name="M:ClinicAppointment.Api.Controllers.PatientsController.GetDependents(System.Threading.CancellationToken)">
+            <summary>
+            Lists all dependents managed by the logged-in patient.
+            </summary>
+        </member>
+        <member name="M:ClinicAppointment.Api.Controllers.PatientsController.AddDependent(ClinicAppointment.Api.DTOs.Patients.CreateDependentRequestDto,System.Threading.CancellationToken)">
+            <summary>
+            Adds a dependent under the logged-in patient.
+            </summary>
+        </member>
+        <member name="M:ClinicAppointment.Api.Controllers.PatientsController.UpdateDependent(System.Guid,ClinicAppointment.Api.DTOs.Patients.UpdateDependentRequestDto,System.Threading.CancellationToken)">
+            <summary>
+            Updates a dependent managed by the logged-in patient.
+            </summary>
+        </member>
+        <member name="M:ClinicAppointment.Api.Controllers.PatientsController.RemoveDependent(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Unlinks a dependent from the logged-in guardian while preserving historical patient records.
+            </summary>
+        </member>
+        <member name="M:ClinicAppointment.Api.Controllers.PatientsController.GetOwnVisitHistory(System.Threading.CancellationToken)">
+            <summary>
+            Returns the logged-in patient's visit history including visit summaries.
+            </summary>
+        </member>
+        <member name="M:ClinicAppointment.Api.Controllers.PatientsController.GetPatientVisitHistory(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Returns a patient's visit history. Receptionists and Admins do not receive private visit summaries.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Controllers.ReportsController">
+            <summary>
+            Admin-only endpoints for clinic operational reports and statistics.
+            </summary>
+        </member>
+        <member name="M:ClinicAppointment.Api.Controllers.ReportsController.GetSummary(System.Nullable{System.DateOnly},System.Nullable{System.DateOnly},System.Nullable{System.Guid},System.Threading.CancellationToken)">
+            <summary>
+            Returns clinic summary metrics (appointments per day, busiest doctors,
+            cancellation rate, no-show rate, and new patients), optionally filtered by date range and doctor.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Controllers.SpecialtiesController">
+            <summary>
+            Manages clinic medical specialties. Only Admins can create, update, deactivate, or delete specialties.
+            </summary>
+        </member>
+        <member name="M:ClinicAppointment.Api.Controllers.SpecialtiesController.GetSpecialties(System.Boolean,System.Threading.CancellationToken)">
+            <summary>
+            Lists specialties. Non-admins always receive only active specialties.
+            </summary>
+        </member>
+        <member name="M:ClinicAppointment.Api.Controllers.SpecialtiesController.GetSpecialtyById(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Returns a single specialty by ID.
+            </summary>
+        </member>
+        <member name="M:ClinicAppointment.Api.Controllers.SpecialtiesController.CreateSpecialty(ClinicAppointment.Api.DTOs.Specialties.CreateSpecialtyRequestDto,System.Threading.CancellationToken)">
+            <summary>
+            Creates a new medical specialty (Admin only).
+            </summary>
+        </member>
+        <member name="M:ClinicAppointment.Api.Controllers.SpecialtiesController.UpdateSpecialty(System.Guid,ClinicAppointment.Api.DTOs.Specialties.UpdateSpecialtyRequestDto,System.Threading.CancellationToken)">
+            <summary>
+            Updates an existing specialty (Admin only).
+            </summary>
+        </member>
+        <member name="M:ClinicAppointment.Api.Controllers.SpecialtiesController.DeactivateSpecialty(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Deactivates a specialty (Admin only), preserving existing doctor assignments.
+            </summary>
+        </member>
+        <member name="M:ClinicAppointment.Api.Controllers.SpecialtiesController.DeleteSpecialty(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Deletes an unused specialty, or deactivates it automatically if doctors already reference it (Admin only).
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Controllers.StaffController">
+            <summary>
+            Admin-only endpoints for creating and enabling/disabling clinic staff accounts.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Controllers.VisitNotesController">
+            <summary>
+            Manages private medical visit notes. Strictly enforces BR-11:
+            only the treating Doctor and the Patient may read notes; Receptionists and Admins are denied.
+            </summary>
+        </member>
+        <member name="M:ClinicAppointment.Api.Controllers.VisitNotesController.GetMyVisitNotes(System.Threading.CancellationToken)">
+            <summary>
+            Lists visit notes belonging to the authenticated Doctor or Patient.
+            Receptionists and Admins are denied.
+            </summary>
+        </member>
+        <member name="M:ClinicAppointment.Api.Controllers.VisitNotesController.GetById(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Reads a visit note by its ID (treating Doctor or owning Patient only).
+            </summary>
+        </member>
+        <member name="M:ClinicAppointment.Api.Controllers.VisitNotesController.GetByAppointmentId(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Reads a visit note by its parent Appointment ID (treating Doctor or owning Patient only).
+            </summary>
+        </member>
+        <member name="M:ClinicAppointment.Api.Controllers.VisitNotesController.Create(ClinicAppointment.Api.DTOs.VisitNotes.CreateVisitNoteRequestDto,System.Threading.CancellationToken)">
+            <summary>
+            Creates a visit note for a completed appointment (treating Doctor only).
+            </summary>
+        </member>
+        <member name="M:ClinicAppointment.Api.Controllers.VisitNotesController.Update(System.Guid,ClinicAppointment.Api.DTOs.VisitNotes.UpdateVisitNoteRequestDto,System.Threading.CancellationToken)">
+            <summary>
+            Updates an existing visit note (treating Doctor only).
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Data.ApplicationDbContext">
+            <summary>
+            Central Entity Framework Core database context for the Clinic Appointment System.
+            Maps domain entities to PostgreSQL tables, column types, indexes, and delete behaviors.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.DTOs.Appointments.AppointmentResponseDto">
+            <summary>
+            Represents an appointment and its linked reschedule metadata.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.DTOs.Appointments.CancelAppointmentRequestDto">
+            <summary>
+            Request payload for cancelling an appointment.
+            CancellationReason is required when cancelled by a Doctor.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.DTOs.Appointments.CreateAppointmentRequestDto">
+            <summary>
+            Request payload for booking a clinic appointment.
+            PatientId may be omitted when a logged-in patient books for themselves.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.DTOs.Appointments.RescheduleAppointmentRequestDto">
+            <summary>
+            Request payload for rescheduling a Confirmed appointment to a new slot.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.DTOs.Auth.AuthResponseDto">
+            <summary>
+            Safe authentication response returned after registration or login.
+            The JWT itself is delivered in an httpOnly cookie rather than the JSON body.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.DTOs.Auth.CurrentUserResponseDto">
+            <summary>
+            Profile details returned for the currently authenticated user.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.DTOs.Auth.LoginRequestDto">
+            <summary>
+            Request payload for authenticating any user role (Patient, Doctor, Receptionist, Admin).
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.DTOs.Auth.RegisterPatientRequestDto">
+            <summary>
+            Request payload for patient self-registration.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.DTOs.Availability.AvailableSlotsResponseDto">
+            <summary>
+            Represents calculated free appointment slots for a doctor on a given date.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.DTOs.Doctors.CreateDoctorRequestDto">
+            <summary>
+            Request payload for creating a doctor account and profile (Admin only).
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.DTOs.Doctors.DoctorDetailResponseDto">
+            <summary>
+            Detailed doctor profile view. Private contact fields are populated only for Admins or the owning Doctor.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.DTOs.Doctors.DoctorSummaryResponseDto">
+            <summary>
+            Public clinic directory summary for searching and filtering doctors.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.DTOs.Doctors.UpdateDoctorRequestDto">
+            <summary>
+            Request payload for updating a doctor profile (Admin for any doctor; Doctor for own profile).
+            </summary>
+        </member>
+        <member name="P:ClinicAppointment.Api.DTOs.Doctors.UpdateDoctorRequestDto.SpecialtyId">
+            <summary>
+            Only Admin may reassign a doctor's specialty.
+            </summary>
+        </member>
+        <member name="P:ClinicAppointment.Api.DTOs.Doctors.UpdateDoctorRequestDto.IsActive">
+            <summary>
+            Only Admin may activate or deactivate a doctor account.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.DTOs.Patients.CreateDependentRequestDto">
+            <summary>
+            Request payload for adding a dependent under the logged-in guardian patient.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.DTOs.Patients.DependentResponseDto">
+            <summary>
+            Represents a dependent patient managed by a guardian.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.DTOs.Patients.PatientProfileResponseDto">
+            <summary>
+            Represents a patient's profile details for both registered and walk-in patients.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.DTOs.Patients.PatientVisitHistoryItemDto">
+            <summary>
+            Represents one visit entry in a patient's appointment and visit history.
+            VisitSummary is populated only when the caller is authorized to read the visit note.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.DTOs.Patients.RegisterWalkInPatientRequestDto">
+            <summary>
+            Request payload for a receptionist registering a walk-in patient without a login account.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.DTOs.Patients.UpdateDependentRequestDto">
+            <summary>
+            Request payload for updating an existing dependent managed by the logged-in patient.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.DTOs.Patients.UpdatePatientProfileRequestDto">
+            <summary>
+            Request payload for a logged-in patient updating their own profile.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.DTOs.Schedules.CreateDoctorDayOffRequestDto">
+            <summary>
+            Request payload for adding a doctor day-off or leave range.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.DTOs.Schedules.DoctorDayOffResponseDto">
+            <summary>
+            Represents a recorded doctor day off and any active appointments overlapping that leave range.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.DTOs.Schedules.DoctorScheduleResponseDto">
+            <summary>
+            Represents a recurring weekly schedule block for a doctor.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.DTOs.Schedules.UpsertDoctorScheduleRequestDto">
+            <summary>
+            Request payload for creating or updating a doctor's weekly working schedule block.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.DTOs.Specialties.CreateSpecialtyRequestDto">
+            <summary>
+            Request payload for creating a medical specialty (Admin only).
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.DTOs.Specialties.SpecialtyResponseDto">
+            <summary>
+            Represents a medical specialty and whether it is currently active.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.DTOs.Specialties.UpdateSpecialtyRequestDto">
+            <summary>
+            Request payload for updating a medical specialty (Admin only).
+            </summary>
+        </member>
+        <member name="P:ClinicAppointment.Api.DTOs.Staff.CreateStaffRequestDto.Role">
+            <summary>
+            Staff role to assign (Receptionist or Admin). Doctors are created via POST /api/doctors.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.DTOs.VisitNotes.CreateVisitNoteRequestDto">
+            <summary>
+            Request payload for a treating doctor creating a private visit note for a completed appointment.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.DTOs.VisitNotes.UpdateVisitNoteRequestDto">
+            <summary>
+            Request payload for updating an existing visit note.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.DTOs.VisitNotes.VisitNoteResponseDto">
+            <summary>
+            Represents a private medical visit note readable only by the treating doctor and the patient.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Middleware.GlobalExceptionHandler">
+            <summary>
+            Handles unhandled exceptions globally without leaking stack traces or sensitive internals to clients.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Migrations.InitialCreate">
+            <inheritdoc />
+        </member>
+        <member name="M:ClinicAppointment.Api.Migrations.InitialCreate.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:ClinicAppointment.Api.Migrations.InitialCreate.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:ClinicAppointment.Api.Migrations.InitialCreate.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:ClinicAppointment.Api.Migrations.AddSpecialtyIsActive">
+            <inheritdoc />
+        </member>
+        <member name="M:ClinicAppointment.Api.Migrations.AddSpecialtyIsActive.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:ClinicAppointment.Api.Migrations.AddSpecialtyIsActive.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:ClinicAppointment.Api.Migrations.AddSpecialtyIsActive.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:ClinicAppointment.Api.Models.Appointment">
+            <summary>
+            Represents a scheduled appointment between a Patient and a Doctor.
+            StartTime and EndTime are stored in UTC.
+            </summary>
+        </member>
+        <member name="P:ClinicAppointment.Api.Models.Appointment.RescheduledFromId">
+            <summary>
+            Self-referencing foreign key linking a rescheduled appointment to the original cancelled appointment.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Models.AuditLog">
+            <summary>
+            Records important system actions (logins, bookings, schedule changes, record views) for auditing.
+            </summary>
+        </member>
+        <member name="P:ClinicAppointment.Api.Models.AuditLog.UserId">
+            <summary>
+            Nullable to allow logging system-triggered jobs or unauthenticated events (e.g., failed login).
+            </summary>
+        </member>
+        <member name="P:ClinicAppointment.Api.Models.AuditLog.Details">
+            <summary>
+            Optional JSON metadata describing the audited event (mapped to jsonb in PostgreSQL).
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Models.Dependent">
+            <summary>
+            Links a guardian Patient to a dependent Patient (such as a child) whose appointments they manage.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Models.Doctor">
+            <summary>
+            Represents a doctor profile linked to a User account and a medical Specialty.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Models.DoctorDayOff">
+            <summary>
+            Represents a date range when a doctor is unavailable (leave, holiday, or day off).
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Models.DoctorSchedule">
+            <summary>
+            Defines a doctor's recurring weekly working hours and slot duration.
+            </summary>
+        </member>
+        <member name="P:ClinicAppointment.Api.Models.DoctorSchedule.AppointmentDuration">
+            <summary>
+            Length of each appointment slot in minutes.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Models.Enums.AppointmentStatus">
+            <summary>
+            Represents the lifecycle states of a clinic appointment.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Models.Enums.Gender">
+            <summary>
+            Represents a patient's recorded gender.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Models.Enums.NotificationChannel">
+            <summary>
+            Delivery channels supported for appointment notifications.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Models.Enums.NotificationStatus">
+            <summary>
+            Tracks the delivery state of a notification.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Models.Enums.NotificationType">
+            <summary>
+            Categorizes the event that triggered a patient notification.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Models.Enums.UserRole">
+            <summary>
+            Defines the authorization role assigned to a user account.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Models.Notification">
+            <summary>
+            Represents an email or SMS notification sent to a Patient regarding an Appointment.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Models.Patient">
+            <summary>
+            Represents a clinic patient.
+            Registered patients link to a User via UserId, while walk-in patients and dependents
+            may exist without a User login account (UserId is null).
+            </summary>
+        </member>
+        <member name="P:ClinicAppointment.Api.Models.Patient.UserId">
+            <summary>
+            Nullable and unique foreign key to User.
+            Null for walk-in patients and dependents without login accounts.
+            </summary>
+        </member>
+        <member name="P:ClinicAppointment.Api.Models.Patient.FullName">
+            <summary>
+            Used for walk-in patients and dependents who do not have a User account.
+            </summary>
+        </member>
+        <member name="P:ClinicAppointment.Api.Models.Patient.PhoneNumber">
+            <summary>
+            Used for walk-in patients who do not have a User account.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Models.Specialty">
+            <summary>
+            Represents a medical specialty (e.g., Cardiology, Pediatrics) used to categorize doctors.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Models.User">
+            <summary>
+            Represents an authenticated system user (Patient, Doctor, Receptionist, or Admin).
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Models.VisitNote">
+            <summary>
+            Represents a private medical visit note written by a Doctor for a completed Appointment.
+            Each appointment can have at most one visit note.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Options.ClinicSettings">
+            <summary>
+            Configurable clinic scheduling and booking window rules.
+            </summary>
+        </member>
+        <member name="P:ClinicAppointment.Api.Options.ClinicSettings.MaxBookingDaysAhead">
+            <summary>
+            Maximum number of days in advance a patient can view/book slots (BR-05).
+            </summary>
+        </member>
+        <member name="P:ClinicAppointment.Api.Options.ClinicSettings.CancelRescheduleCutoffHours">
+            <summary>
+            Minimum hours before an appointment that a patient can cancel or reschedule (BR-06).
+            </summary>
+        </member>
+        <member name="P:ClinicAppointment.Api.Options.ClinicSettings.TimeZoneId">
+            <summary>
+            Time zone used to interpret doctor working hours before converting slots to UTC (BR-09).
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Options.JwtSettings">
+            <summary>
+            Strongly typed JWT configuration bound from configuration and User Secrets.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Options.NotificationSettings">
+            <summary>
+            Configurable notification, email, SMS, and 24-hour reminder settings.
+            Sensitive credentials (SmtpPassword, SmsApiKey) must be supplied only via User Secrets or environment variables.
+            </summary>
+        </member>
+        <member name="P:ClinicAppointment.Api.Options.NotificationSettings.SmsProvider">
+            <summary>
+            Selects the SMS provider implementation (e.g., "Simulated" when no external SMS gateway is configured).
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Services.EmailSender">
+            <summary>
+            Sends emails via SMTP when SmtpHost is configured, or logs simulated email delivery for local demonstration.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Services.Interfaces.IAppointmentService">
+            <summary>
+            Manages appointment booking, viewing, cancellation, rescheduling, and lifecycle transitions.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Services.Interfaces.IAuditLogService">
+            <summary>
+            Queries and records audit logs for security-sensitive actions and record access.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Services.Interfaces.IAuthService">
+            <summary>
+            Handles patient registration, login authentication, current-user lookup, and logout auditing.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Services.Interfaces.IAvailabilityService">
+            <summary>
+            Calculates available appointment slots while enforcing working hours, days off,
+            booking window limits, and doctor/patient overlap rules.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Services.Interfaces.IDoctorScheduleService">
+            <summary>
+            Manages doctor weekly working schedules, days off, and daily/weekly agendas.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Services.Interfaces.IDoctorService">
+            <summary>
+            Manages doctor profiles, searching by name, and filtering by specialty.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Services.Interfaces.IEmailSender">
+            <summary>
+            Abstraction for delivering email notifications.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Services.Interfaces.INotificationService">
+            <summary>
+            Coordinates queueing, cancelling, dispatching, and querying Email/SMS notifications and 24-hour reminders.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Services.Interfaces.IPatientService">
+            <summary>
+            Manages patient profiles, walk-in registrations, dependents, and visit history.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Services.Interfaces.IReportService">
+            <summary>
+            Generates administrative clinic reports (appointments/day, busiest doctors, rates, new patients).
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Services.Interfaces.ISmsSender">
+            <summary>
+            Abstraction for delivering SMS notifications.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Services.Interfaces.ISpecialtyService">
+            <summary>
+            Manages medical specialties, including soft-deactivation when referenced by doctors.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Services.Interfaces.IStaffService">
+            <summary>
+            Admin-only management of clinic staff accounts (Receptionist, Admin, and account activation/deactivation).
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Services.Interfaces.ITokenService">
+            <summary>
+            Generates signed JWT tokens for authenticated users across all clinic roles.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Services.Interfaces.IVisitNoteService">
+            <summary>
+            Manages private clinical visit notes with strict role and ownership enforcement (BR-11).
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Services.NotificationReminderBackgroundService">
+            <summary>
+            Periodically dispatches scheduled 24-hour appointment reminders and any due pending notifications.
+            </summary>
+        </member>
+        <member name="T:ClinicAppointment.Api.Services.SimulatedSmsSender">
+            <summary>
+            Simulated SMS delivery service used for demonstration when no external SMS provider is configured.
+            </summary>
+        </member>
+    </members>
+</doc>

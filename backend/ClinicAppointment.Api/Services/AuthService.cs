@@ -81,12 +81,17 @@ public class AuthService : IAuthService
             new { email = user.Email, patientId = patient.Id },
             now);
 
-        await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+        await using var transaction = _context.Database.IsRelational()
+            ? await _context.Database.BeginTransactionAsync(cancellationToken)
+            : null;
         _context.Users.Add(user);
         _context.Patients.Add(patient);
         _context.AuditLogs.Add(auditLog);
         await _context.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
 
         var tokenResult = _tokenService.GenerateToken(user);
         var response = new AuthResponseDto

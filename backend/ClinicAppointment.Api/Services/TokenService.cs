@@ -12,15 +12,17 @@ namespace ClinicAppointment.Api.Services;
 public class TokenService : ITokenService
 {
     private readonly JwtSettings _jwtSettings;
+    private readonly TimeProvider _timeProvider;
 
-    public TokenService(IOptions<JwtSettings> jwtOptions)
+    public TokenService(IOptions<JwtSettings> jwtOptions, TimeProvider timeProvider)
     {
         _jwtSettings = jwtOptions.Value;
+        _timeProvider = timeProvider;
     }
 
     public TokenResult GenerateToken(User user)
     {
-        var now = DateTime.UtcNow;
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
         var expiresAtUtc = now.AddMinutes(_jwtSettings.ExpirationMinutes);
 
         var claims = new List<Claim>

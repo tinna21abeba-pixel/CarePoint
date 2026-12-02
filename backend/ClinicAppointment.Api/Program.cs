@@ -1,8 +1,10 @@
+using System.Reflection;
 using System.Security.Claims;
 using System.Text;
 using System.Text.Json.Serialization;
 using ClinicAppointment.Api.Authorization;
 using ClinicAppointment.Api.Data;
+using ClinicAppointment.Api.Middleware;
 using ClinicAppointment.Api.Models;
 using ClinicAppointment.Api.Options;
 using ClinicAppointment.Api.Services;
@@ -10,24 +12,28 @@ using ClinicAppointment.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// 1. Validate and register PostgreSQL DbContext
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
-if (string.IsNullOrWhiteSpace(connectionString))
+// 1. Register PostgreSQL DbContext (resolves connection string from final configuration)
+builder.Services.AddDbContext<ApplicationDbContext>((sp, options) =>
 {
-    throw new InvalidOperationException(
-        "Database connection string 'DefaultConnection' is not configured. " +
-        "Set it using .NET User Secrets or the ConnectionStrings__DefaultConnection environment variable.");
-}
+    var configuration = sp.GetRequiredService<IConfiguration>();
+    var connectionString = configuration.GetConnectionString("DefaultConnection");
+    if (string.IsNullOrWhiteSpace(connectionString))
+    {
+        throw new InvalidOperationException(
+            "Database connection string 'DefaultConnection' is not configured. " +
+            "Set it using .NET User Secrets or the ConnectionStrings__DefaultConnection environment variable.");
+    }
 
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseNpgsql(connectionString));
+    options.UseNpgsql(connectionString);
+});
 
-// 2. Bind and validate JWT settings (Key must be provided via User Secrets or environment variables)
+// 2. Bind and validate configuration options (secrets must come from User Secrets or environment variables)
 builder.Services
     .AddOptions<JwtSettings>()
     .Bind(builder.Configuration.GetSection(JwtSettings.SectionName))
@@ -48,23 +54,20 @@ builder.Services
 
 builder.Services.AddSingleton(TimeProvider.System);
 
-var jwtSettings = builder.Configuration.GetSection(JwtSettings.SectionName).Get<JwtSettings>();
-if (jwtSettings is null || string.IsNullOrWhiteSpace(jwtSettings.Key) || jwtSettings.Key.Length < 32)
-{
-    throw new InvalidOperationException(
-        "JWT signing key 'Jwt:Key' is not configured or is shorter than 32 characters. " +
-        "Set it using .NET User Secrets (dotnet user-secrets set \"Jwt:Key\" \"...\") or Jwt__Key environment variable.");
-}
-
-// 3. Configure JWT Bearer authentication (reads Authorization header or httpOnly cookie)
+// 3. Configure JWT Bearer authentication using the finalized IOptions<JwtSettings>
 builder.Services
     .AddAuthentication(options =>
     {
         options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
         options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
     })
-    .AddJwtBearer(options =>
+    .AddJwtBearer();
+
+builder.Services
+    .AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+    .Configure<IOptions<JwtSettings>>((options, jwtOptions) =>
     {
+        var jwtSettings = jwtOptions.Value;
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
@@ -90,6 +93,33 @@ builder.Services
                     context.Token = cookieToken;
                 }
 
+                return Task.CompletedTask;
+            },
+            OnTokenValidated = async context =>
+            {
+                var userId = context.Principal?.GetUserId();
+                if (userId is null)
+                {
+                    context.Fail("Invalid authentication token.");
+                    return;
+                }
+
+                var dbContext = context.HttpContext.RequestServices.GetRequiredService<ApplicationDbContext>();
+                var isActive = await dbContext.Users
+                    .AsNoTracking()
+                    .AnyAsync(u => u.Id == userId.Value && u.IsActive, context.HttpContext.RequestAborted);
+
+                if (!isActive)
+                {
+                    context.Fail("User account is deactivated.");
+                }
+            },
+            OnAuthenticationFailed = context =>
+            {
+                var logger = context.HttpContext.RequestServices
+                    .GetRequiredService<ILoggerFactory>()
+                    .CreateLogger("JwtAuth");
+                logger.LogWarning(context.Exception, "JWT authentication failed: {Message}", context.Exception.Message);
                 return Task.CompletedTask;
             },
             OnChallenge = async context =>
@@ -138,7 +168,11 @@ builder.Services.AddScoped<ISmsSender, SimulatedSmsSender>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<IAuditLogService, AuditLogService>();
 builder.Services.AddScoped<IReportService, ReportService>();
+builder.Services.AddScoped<IStaffService, StaffService>();
 builder.Services.AddHostedService<NotificationReminderBackgroundService>();
+
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
 
 // 5. Configure Controllers and Swagger
 builder.Services.AddControllers()
@@ -166,9 +200,18 @@ builder.Services.AddSwaggerGen(options =>
         In = ParameterLocation.Header,
         Description = "Optional Bearer token for API clients (Swagger UI also sends the httpOnly cookie automatically)."
     });
+
+    var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
+    var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
+    if (File.Exists(xmlPath))
+    {
+        options.IncludeXmlComments(xmlPath);
+    }
 });
 
 var app = builder.Build();
+
+app.UseExceptionHandler();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -185,3 +228,5 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+public partial class Program { }
