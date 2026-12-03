@@ -1,3 +1,0 @@
-﻿<Project>
-  <Import Project="../build/ClinicAppointment.Api.props" />
-</Project>

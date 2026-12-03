@@ -1,0 +1,58 @@
+@import "tailwindcss";
+@config "../../tailwind.config.js";
+
+:root {
+  --color-primary: #1565d8;
+  --color-bright: #1e63f0;
+  --color-navy: #0b1b3f;
+  --color-muted: #3f4b66;
+  --color-surface: #ffffff;
+  --color-sky-50: #f2f7ff;
+  --color-sky-100: #e6f0ff;
+  --color-danger: #ef4444;
+  --color-star: #fbbf24;
+  --shadow-card: 0 10px 30px rgba(21, 101, 216, 0.12);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    min-height: 100vh;
+    background: linear-gradient(180deg, #ffffff 0%, #f2f7ff 45%, #e6f0ff 100%);
+    color: var(--color-muted);
+    font-family: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    color: var(--color-navy);
+  }
+
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
+
+.hero-building-mask {
+  -webkit-mask-image: radial-gradient(
+    ellipse 78% 82% at 64% 48%,
+    rgba(0, 0, 0, 0.85) 32%,
+    rgba(0, 0, 0, 0.35) 68%,
+    transparent 96%
+  );
+  mask-image: radial-gradient(
+    ellipse 78% 82% at 64% 48%,
+    rgba(0, 0, 0, 0.85) 32%,
+    rgba(0, 0, 0, 0.35) 68%,
+    transparent 96%
+  );
+}
