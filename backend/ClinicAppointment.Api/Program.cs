@@ -211,6 +211,8 @@ builder.Services.AddSwaggerGen(options =>
 
 var app = builder.Build();
 
+await DbSeeder.SeedAsync(app.Services);
+
 app.UseExceptionHandler();
 
 // Configure the HTTP request pipeline.
