@@ -138,8 +138,8 @@ const optionalAbsoluteUrlSchema = z
   .max(500, "Photo URL must be at most 500 characters")
   .optional()
   .refine(
-    (val) => !val || /^https?:\/\/.+/i.test(val),
-    "Photo URL must be an absolute URL (http:// or https://)"
+    (val) => !val || /^(https?:\/\/.+|\/api\/uploads\/.+|\/images\/.+)$/i.test(val),
+    "Upload an image or enter a valid photo URL"
   )
   .transform((val) => (val ? val : undefined));
 

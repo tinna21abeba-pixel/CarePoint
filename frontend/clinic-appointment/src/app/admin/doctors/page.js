@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Pencil, Plus } from "lucide-react";
 import Card from "@/components/ui/Card";
@@ -16,6 +16,7 @@ import Skeleton from "@/components/ui/Skeleton";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorState from "@/components/ui/ErrorState";
 import DoctorPhoto from "@/components/ui/DoctorPhoto";
+import DoctorPhotoField from "@/components/ui/DoctorPhotoField";
 import { useToast } from "@/components/ui/Toast";
 import {
   createDoctor,
@@ -301,30 +302,33 @@ export default function AdminDoctorsPage() {
             />
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Select
-              label="Specialty"
-              error={createForm.formState.errors.specialtyId?.message}
-              required
-              {...createForm.register("specialtyId")}
-            >
-              <option value="">Select specialty</option>
-              {specialties.map((s) => (
-                <option key={s.specialtyId} value={s.specialtyId}>
-                  {s.name}
-                  {!s.isActive ? " (Inactive)" : ""}
-                </option>
-              ))}
-            </Select>
-            <Input
-              label="Photo URL"
-              type="url"
-              placeholder="http://localhost:3000/images/doctors/abebe.jpg"
-              hint="Absolute http:// or https:// URL"
-              error={createForm.formState.errors.photoUrl?.message}
-              {...createForm.register("photoUrl")}
-            />
-          </div>
+          <Select
+            label="Specialty"
+            error={createForm.formState.errors.specialtyId?.message}
+            required
+            {...createForm.register("specialtyId")}
+          >
+            <option value="">Select specialty</option>
+            {specialties.map((s) => (
+              <option key={s.specialtyId} value={s.specialtyId}>
+                {s.name}
+                {!s.isActive ? " (Inactive)" : ""}
+              </option>
+            ))}
+          </Select>
+
+          <Controller
+            name="photoUrl"
+            control={createForm.control}
+            render={({ field }) => (
+              <DoctorPhotoField
+                label="Doctor Photo"
+                value={field.value || ""}
+                onChange={field.onChange}
+                error={createForm.formState.errors.photoUrl?.message}
+              />
+            )}
+          />
 
           <Textarea
             label="Biography"
@@ -390,28 +394,32 @@ export default function AdminDoctorsPage() {
               />
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Select
-                label="Specialty"
-                error={editForm.formState.errors.specialtyId?.message}
-                required
-                {...editForm.register("specialtyId")}
-              >
-                {specialties.map((s) => (
-                  <option key={s.specialtyId} value={s.specialtyId}>
-                    {s.name}
-                    {!s.isActive ? " (Inactive)" : ""}
-                  </option>
-                ))}
-              </Select>
-              <Input
-                label="Photo URL"
-                type="url"
-                hint="Absolute http:// or https:// URL"
-                error={editForm.formState.errors.photoUrl?.message}
-                {...editForm.register("photoUrl")}
-              />
-            </div>
+            <Select
+              label="Specialty"
+              error={editForm.formState.errors.specialtyId?.message}
+              required
+              {...editForm.register("specialtyId")}
+            >
+              {specialties.map((s) => (
+                <option key={s.specialtyId} value={s.specialtyId}>
+                  {s.name}
+                  {!s.isActive ? " (Inactive)" : ""}
+                </option>
+              ))}
+            </Select>
+
+            <Controller
+              name="photoUrl"
+              control={editForm.control}
+              render={({ field }) => (
+                <DoctorPhotoField
+                  label="Doctor Photo"
+                  value={field.value || ""}
+                  onChange={field.onChange}
+                  error={editForm.formState.errors.photoUrl?.message}
+                />
+              )}
+            />
 
             <Textarea
               label="Biography"

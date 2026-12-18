@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Card from "@/components/ui/Card";
 import Input from "@/components/ui/Input";
@@ -11,6 +11,7 @@ import Button from "@/components/ui/Button";
 import Pill from "@/components/ui/Pill";
 import Skeleton from "@/components/ui/Skeleton";
 import ErrorState from "@/components/ui/ErrorState";
+import DoctorPhotoField from "@/components/ui/DoctorPhotoField";
 import { useToast } from "@/components/ui/Toast";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { getDoctorById, updateDoctor } from "@/lib/api/doctors";
@@ -32,6 +33,7 @@ export default function DoctorProfilePage() {
 
   const {
     register,
+    control,
     handleSubmit,
     setError,
     formState: { errors, isSubmitting, isDirty },
@@ -80,7 +82,7 @@ export default function DoctorProfilePage() {
           My Doctor Profile
         </h1>
         <p className="mt-1 text-sm text-muted">
-          Update your contact phone, public biography, and profile photo URL.
+          Update your contact phone, public biography, and profile photo.
         </p>
       </div>
 
@@ -128,13 +130,17 @@ export default function DoctorProfilePage() {
               {...register("phoneNumber")}
             />
 
-            <Input
-              label="Photo URL"
-              type="url"
-              placeholder="http://localhost:3000/images/doctors/abebe.jpg"
-              hint="Must be an absolute http:// or https:// URL"
-              error={errors.photoUrl?.message}
-              {...register("photoUrl")}
+            <Controller
+              name="photoUrl"
+              control={control}
+              render={({ field }) => (
+                <DoctorPhotoField
+                  label="Profile Photo"
+                  value={field.value || ""}
+                  onChange={field.onChange}
+                  error={errors.photoUrl?.message}
+                />
+              )}
             />
 
             <Textarea

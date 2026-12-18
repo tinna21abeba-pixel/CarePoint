@@ -99,7 +99,9 @@ function normalizeApiError(status, payload) {
     else if (status === 403) message = "You do not have permission to perform this action.";
     else if (status === 404) message = "The requested resource was not found.";
     else if (status === 409) message = "This request conflicts with existing data.";
-    else message = "Request failed.";
+    else if (status === 413) message = "The uploaded file is too large.";
+    else if (status === 415) message = "Unsupported file format.";
+    else message = `Request failed (HTTP ${status}).`;
   }
 
   return new ApiError({ status, message, fieldErrors });

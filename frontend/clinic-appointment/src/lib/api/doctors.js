@@ -29,6 +29,15 @@ export function updateDoctor(doctorId, payload) {
   });
 }
 
+export function uploadDoctorPhoto(file) {
+  const formData = new FormData();
+  formData.append("file", file);
+  return apiFetch("/doctors/photo", {
+    method: "POST",
+    body: formData,
+  });
+}
+
 export function getDoctorAvailableSlots(doctorId, params) {
   return apiFetch(`/doctors/${doctorId}/available-slots`, {
     method: "GET",

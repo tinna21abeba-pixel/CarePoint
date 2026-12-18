@@ -37,6 +37,10 @@ next-env.d.ts
 .env*.local
 !.env.example
 
+# Uploaded files
+backend/ClinicAppointment.Api/uploads/
+frontend/clinic-appointment/uploads/
+
 # Logs & Temp
 *.log
 npm-debug.log*

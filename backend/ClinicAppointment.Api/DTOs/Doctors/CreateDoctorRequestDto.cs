@@ -36,6 +36,8 @@ public class CreateDoctorRequestDto
     public string? Bio { get; set; }
 
     [MaxLength(500)]
-    [Url]
+    [RegularExpression(
+        @"^(https?://.+|/api/uploads/.+|/images/.+)$",
+        ErrorMessage = "PhotoUrl must be an http(s) URL or an uploaded /api/uploads/ path.")]
     public string? PhotoUrl { get; set; }
 }

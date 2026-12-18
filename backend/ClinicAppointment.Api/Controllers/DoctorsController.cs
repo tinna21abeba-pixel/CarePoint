@@ -16,6 +16,25 @@ public class DoctorsController : ControllerBase
 {
     private readonly IDoctorService _doctorService;
 
+    private static readonly HashSet<string> AllowedPhotoExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".jpg",
+        ".jpeg",
+        ".png",
+        ".webp"
+    };
+
+    private static readonly HashSet<string> AllowedPhotoContentTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "image/jpeg",
+        "image/jpg",
+        "image/png",
+        "image/webp"
+    };
+
+    private const long MaxPhotoBytes = 5 * 1024 * 1024;
+    private const long MaxMultipartBytes = 10 * 1024 * 1024;
+
     public DoctorsController(IDoctorService doctorService)
     {
         _doctorService = doctorService;
@@ -127,5 +146,57 @@ public class DoctorsController : ControllerBase
             cancellationToken);
 
         return this.ToActionResult(result);
+    }
+
+    /// <summary>
+    /// Uploads a doctor profile photo (JPG, PNG, or WebP, max 5 MB) and returns its served path.
+    /// </summary>
+    [HttpPost("photo")]
+    [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Doctor)}")]
+    [RequestSizeLimit(MaxMultipartBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = MaxMultipartBytes)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> UploadDoctorPhoto(
+        IFormFile? file,
+        [FromServices] IWebHostEnvironment environment,
+        CancellationToken cancellationToken)
+    {
+        if (file is null || file.Length == 0)
+        {
+            return BadRequest(new { message = "Please choose an image file to upload." });
+        }
+
+        if (file.Length > MaxPhotoBytes)
+        {
+            return BadRequest(new { message = "Photo must be 5 MB or smaller." });
+        }
+
+        var extension = Path.GetExtension(file.FileName);
+        var hasValidContentType = string.IsNullOrWhiteSpace(file.ContentType) ||
+            string.Equals(file.ContentType, "application/octet-stream", StringComparison.OrdinalIgnoreCase) ||
+            AllowedPhotoContentTypes.Contains(file.ContentType);
+
+        if (string.IsNullOrEmpty(extension) ||
+            !AllowedPhotoExtensions.Contains(extension) ||
+            !hasValidContentType)
+        {
+            return BadRequest(new { message = "Only JPG, PNG, and WebP images are supported." });
+        }
+
+        var doctorsUploadsDir = Path.Combine(environment.ContentRootPath, "uploads", "doctors");
+        Directory.CreateDirectory(doctorsUploadsDir);
+
+        var fileName = $"{Guid.NewGuid():N}{extension.ToLowerInvariant()}";
+        var filePath = Path.Combine(doctorsUploadsDir, fileName);
+
+        await using (var stream = new FileStream(filePath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+        {
+            await file.CopyToAsync(stream, cancellationToken);
+        }
+
+        return Ok(new { photoUrl = $"/api/uploads/doctors/{fileName}" });
     }
 }
