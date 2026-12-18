@@ -23,6 +23,7 @@ export default function DoctorPhoto({
       fill
       priority={priority}
       sizes={sizes}
+      unoptimized={resolvedSrc !== PLACEHOLDER}
       onError={() => {
         if (resolvedSrc !== PLACEHOLDER) {
           setFailedSrc(candidate);
